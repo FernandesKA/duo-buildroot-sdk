@@ -29,6 +29,19 @@ endef
 
 qstrip = $(strip $(subst ",,$(1)))
 
+# Buildroot 2021.05 predates GCC 14, which turned several formerly-warning
+# diagnostics into errors. Keep the legacy behaviour for host tools so that
+# old autoconf checks and third-party code still build.
+HOST_CFLAGS ?= -O2
+HOST_CFLAGS += \
+	-Wno-error=implicit-function-declaration \
+	-Wno-error=implicit-int \
+	-Wno-error=incompatible-pointer-types \
+	-Wno-error=int-conversion \
+	-Wno-error=return-mismatch \
+	-Wno-error=declaration-missing-parameter-type
+export HOST_CFLAGS
+
 ################################################################################
 # Default actions
 ################################################################################
