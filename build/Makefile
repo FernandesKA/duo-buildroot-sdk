@@ -31,15 +31,22 @@ qstrip = $(strip $(subst ",,$(1)))
 
 # Buildroot 2021.05 predates GCC 14, which turned several formerly-warning
 # diagnostics into errors. Keep the legacy behaviour for host tools so that
-# old autoconf checks and third-party code still build.
+# old autoconf checks and third-party code still build. Only pass the flags
+# the host compiler understands: GCC releases before 14 reject the unknown
+# -Wno-error=return-mismatch / -Wno-error=declaration-missing-parameter-type
+# options and then fail every configure test with "C compiler cannot create
+# executables".
 HOST_CFLAGS ?= -O2
-HOST_CFLAGS += \
+BR_HOST_CC ?= $(if $(HOSTCC),$(HOSTCC),cc)
+BR_HOST_WARN_CFLAGS := \
 	-Wno-error=implicit-function-declaration \
 	-Wno-error=implicit-int \
 	-Wno-error=incompatible-pointer-types \
 	-Wno-error=int-conversion \
 	-Wno-error=return-mismatch \
 	-Wno-error=declaration-missing-parameter-type
+HOST_CFLAGS += $(foreach f,$(BR_HOST_WARN_CFLAGS),\
+	$(if $(shell echo | $(BR_HOST_CC) $(f) -x c -c -o /dev/null - 2>/dev/null && echo ok),$(f)))
 export HOST_CFLAGS
 
 ################################################################################
