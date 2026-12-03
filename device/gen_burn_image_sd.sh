@@ -34,7 +34,15 @@ pushd ${output_dir}
 
 [ -d tmp ] && rm -rf tmp
 
-genimage --config ${TOP_DIR}/device/${MV_BOARD}/genimage.cfg --rootpath fs/ --inputpath ${PWD} --outputpath ${PWD}
+# rootfs.tar.xz contains root-owned entries, but unpacking it as a regular
+# user gives every file our uid/gid. Run the fs fixup and genimage inside one
+# fakeroot session so the resulting image has correct (root) ownership.
+GENIMAGE_CMD="genimage --config ${TOP_DIR}/device/${MV_BOARD}/genimage.cfg --rootpath fs/ --inputpath ${PWD} --outputpath ${PWD}"
+if command -v fakeroot >/dev/null 2>&1; then
+    fakeroot -- bash -c "chown -R 0:0 fs && ${GENIMAGE_CMD}"
+else
+    eval ${GENIMAGE_CMD}
+fi
 if [ $? -eq 0 ]; then
     echo "gnimage for ${MV_BOARD} success!"
 else
